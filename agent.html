@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能客服聊天系統</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #ffffff;
+            color: #333;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* 側邊欄 */
+        .sidebar {
+            width: 260px;
+            background-color: #f7f7f8;
+            border-right: 1px solid #e5e5e5;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+        }
+
+        .new-chat-btn {
+            background-color: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .new-chat-btn:hover {
+            background-color: #f3f4f6;
+        }
+
+        .sidebar-title {
+            padding: 20px 12px 12px;
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 600;
+        }
+
+        /* 主要聊天區域 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #ffffff;
+        }
+
+        /* 標題欄 */
+        .header {
+            padding: 16px 24px;
+            border-bottom: 1px solid #e5e5e5;
+            background-color: #ffffff;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        /* 聊天訊息區域 */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* 訊息容器 */
+        .message {
+            display: flex;
+            gap: 12px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background-color: #10a37f;
+            color: white;
+        }
+
+        .message.assistant .message-avatar {
+            background-color: #5436da;
+            color: white;
+        }
+
+        .message-content {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.6;
+            font-size: 15px;
+            white-space: pre-wrap;  /* 保留換行符號和空格 */
+            word-wrap: break-word;  /* 自動換行長文字 */
+        }
+
+        .message.user .message-content {
+            background-color: #f3f4f6;
+            color: #333;
+        }
+
+        .message.assistant .message-content {
+            background-color: #ffffff;
+            color: #333;
+        }
+
+        /* 輸入區域 */
+        .input-area {
+            padding: 20px 24px;
+            border-top: 1px solid #e5e5e5;
+            background-color: #ffffff;
+        }
+
+        .input-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .input-box {
+            width: 100%;
+            min-height: 52px;
+            max-height: 200px;
+            padding: 14px 52px 14px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: inherit;
+            resize: none;
+            outline: none;
+            transition: all 0.2s;
+            overflow-y: auto;
+        }
+
+        .input-box:focus {
+            border-color: #10a37f;
+            box-shadow: 0 0 0 3px rgba(16, 163, 127, 0.1);
+        }
+
+        .send-btn {
+            position: absolute;
+            right: 8px;
+            bottom: 8px;
+            width: 36px;
+            height: 36px;
+            background-color: #10a37f;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            background-color: #0d8c6d;
+        }
+
+        .send-btn:disabled {
+            background-color: #d1d5db;
+            cursor: not-allowed;
+        }
+
+        .send-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+
+        /* 文件上傳按鈕 */
+        .upload-btn {
+            position: absolute;
+            left: 8px;
+            bottom: 8px;
+            width: 36px;
+            height: 36px;
+            background-color: #6b7280;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .upload-btn:hover:not(:disabled) {
+            background-color: #4b5563;
+        }
+
+        .upload-btn:disabled {
+            background-color: #d1d5db;
+            cursor: not-allowed;
+        }
+
+        .upload-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+
+        .input-box-with-upload {
+            padding-left: 52px !important;
+        }
+
+        /* 圖片預覽 */
+        .image-preview-container {
+            max-width: 800px;
+            margin: 0 auto 12px;
+            display: none;
+        }
+
+        .image-preview {
+            position: relative;
+            border: 2px dashed #d1d5db;
+            border-radius: 12px;
+            padding: 12px;
+            background-color: #f9fafb;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .preview-info {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #6b7280;
+            text-align: center;
+        }
+
+        .preview-close {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            background-color: rgba(0, 0, 0, 0.6);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            line-height: 1;
+            transition: all 0.2s;
+        }
+
+        .preview-close:hover {
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+
+        .recognize-btn {
+            margin-top: 8px;
+            width: 100%;
+            padding: 10px;
+            background-color: #10a37f;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .recognize-btn:hover:not(:disabled) {
+            background-color: #0d8c6d;
+        }
+
+        .recognize-btn:disabled {
+            background-color: #d1d5db;
+            cursor: not-allowed;
+        }
+
+        /* 發票辨識結果樣式 */
+        .invoice-result {
+            background-color: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 8px;
+        }
+
+        .invoice-result h4 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #16a34a;
+        }
+
+        .invoice-result pre {
+            background-color: white;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 13px;
+            overflow-x: auto;
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        /* 載入動畫 */
+        .loading {
+            display: flex;
+            gap: 4px;
+            padding: 12px 0;
+        }
+
+        .loading-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #9ca3af;
+            animation: loading 1.4s infinite;
+        }
+
+        .loading-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes loading {
+            0%, 60%, 100% {
+                opacity: 0.3;
+                transform: scale(0.8);
+            }
+            30% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* 空狀態 */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            color: #6b7280;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+        }
+
+        .empty-state-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .empty-state-subtitle {
+            font-size: 14px;
+            color: #6b7280;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        /* 滾動條樣式 */
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+
+        /* Token 統計 */
+        .token-stats {
+            padding: 8px 12px;
+            font-size: 12px;
+            color: #6b7280;
+            text-align: center;
+            border-top: 1px solid #e5e5e5;
+        }
+
+        /* 響應式設計 */
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+
+            .chat-messages {
+                padding: 16px;
+            }
+
+            .input-area {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 側邊欄 -->
+        <div class="sidebar">
+            <button class="new-chat-btn" onclick="newChat()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                新對話
+            </button>
+            <div class="sidebar-title">智能客服系統</div>
+        </div>
+
+        <!-- 主要內容區 -->
+        <div class="main-content">
+            <!-- 標題欄 -->
+            <div class="header">
+                <h1>CiCS 智能客服系統</h1>
+            </div>
+
+            <!-- 聊天訊息 -->
+            <div class="chat-messages" id="chatMessages">
+                <div class="empty-state">
+                    <div class="empty-state-icon">🤖</div>
+                    <div class="empty-state-title">歡迎使用智能客服系統</div>
+                    <div class="empty-state-subtitle">
+                        您可以詢問餐廳資訊、瀏覽菜單、點餐、查看購物車和訂單歷史等服務
+                    </div>
+                </div>
+            </div>
+
+            <!-- Token 統計 -->
+            <div class="token-stats" id="tokenStats">
+                準備就緒
+            </div>
+
+            <!-- 輸入區域 -->
+            <div class="input-area">
+                <!-- 圖片預覽區域 -->
+                <div class="image-preview-container" id="imagePreviewContainer">
+                    <div class="image-preview">
+                        <button class="preview-close" onclick="clearImagePreview()">×</button>
+                        <img id="previewImage" class="preview-image" alt="預覽">
+                        <div class="preview-info" id="previewInfo"></div>
+                        <button class="recognize-btn" id="recognizeBtn" onclick="recognizeInvoice()">
+                            🔍 辨識發票
+                        </button>
+                    </div>
+                </div>
+
+                <div class="input-wrapper">
+                    <!-- 隱藏的文件輸入 -->
+                    <input type="file" id="fileInput" accept="image/*,.pdf" style="display: none;" onchange="handleFileSelect(event)">
+
+                    <!-- 上傳按鈕 -->
+                    <button class="upload-btn" id="uploadBtn" onclick="document.getElementById('fileInput').click()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                    </button>
+
+                    <textarea
+                        class="input-box input-box-with-upload"
+                        id="messageInput"
+                        placeholder="輸入訊息... (按 Enter 發送，Shift+Enter 換行) 或點擊左側按鈕上傳發票"
+                        rows="1"
+                    ></textarea>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        let isLoading = false;
+        let selectedFile = null;
+
+        // 初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            const input = document.getElementById('messageInput');
+
+            // 自動調整輸入框高度
+            input.addEventListener('input', (e) => {
+                e.target.style.height = 'auto';
+                e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px';
+            });
+
+            // 處理 Enter 鍵
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // 聚焦輸入框
+            input.focus();
+        });
+
+        // 發送訊息
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+
+            if (!message || isLoading) return;
+
+            // 清空輸入框
+            input.value = '';
+            input.style.height = 'auto';
+
+            // 顯示用戶訊息
+            addMessage('user', message);
+
+            // 設置載入狀態
+            isLoading = true;
+            updateSendButton();
+            showLoading();
+
+            try {
+                // 調用 API
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        session_id: sessionId
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // 保存 session ID
+                    sessionId = data.session_id;
+
+                    // 移除載入動畫
+                    removeLoading();
+
+                    // 顯示系統回應
+                    addMessage('assistant', data.response);
+
+                    // 更新 token 統計
+                    if (data.token_stats) {
+                        updateTokenStats(data.token_stats);
+                    }
+                } else {
+                    removeLoading();
+                    addMessage('assistant', `錯誤: ${data.error || '未知錯誤'}`);
+                }
+            } catch (error) {
+                removeLoading();
+                addMessage('assistant', `連接錯誤: ${error.message}`);
+            } finally {
+                isLoading = false;
+                updateSendButton();
+                input.focus();
+            }
+        }
+
+        // 添加訊息
+        function addMessage(role, content) {
+            const messagesDiv = document.getElementById('chatMessages');
+
+            // 移除空狀態
+            const emptyState = messagesDiv.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            // 創建訊息元素
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = role === 'user' ? '👤' : '🤖';
+
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            messageContent.textContent = content;
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(messageContent);
+
+            messagesDiv.appendChild(messageDiv);
+
+            // 滾動到底部
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // 顯示載入動畫
+        function showLoading() {
+            const messagesDiv = document.getElementById('chatMessages');
+
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message assistant';
+            loadingDiv.id = 'loadingMessage';
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = '🤖';
+
+            const loadingContent = document.createElement('div');
+            loadingContent.className = 'message-content';
+            loadingContent.innerHTML = `
+                <div class="loading">
+                    <div class="loading-dot"></div>
+                    <div class="loading-dot"></div>
+                    <div class="loading-dot"></div>
+                </div>
+            `;
+
+            loadingDiv.appendChild(avatar);
+            loadingDiv.appendChild(loadingContent);
+
+            messagesDiv.appendChild(loadingDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // 移除載入動畫
+        function removeLoading() {
+            const loadingMessage = document.getElementById('loadingMessage');
+            if (loadingMessage) {
+                loadingMessage.remove();
+            }
+        }
+
+        // 更新發送按鈕狀態
+        function updateSendButton() {
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = isLoading;
+        }
+
+        // 更新 Token 統計
+        function updateTokenStats(stats) {
+            const statsDiv = document.getElementById('tokenStats');
+            statsDiv.textContent = `已使用 ${stats.total_tokens.toLocaleString()} tokens (輸入: ${stats.input_tokens.toLocaleString()}, 輸出: ${stats.output_tokens.toLocaleString()}) | 訊息: ${stats.message_count}`;
+        }
+
+        // 新對話
+        function newChat() {
+            if (confirm('確定要開始新對話嗎？目前的對話將被清除。')) {
+                sessionId = null;
+                const messagesDiv = document.getElementById('chatMessages');
+                messagesDiv.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🤖</div>
+                        <div class="empty-state-title">歡迎使用智能客服系統</div>
+                        <div class="empty-state-subtitle">
+                            您可以詢問餐廳資訊、瀏覽菜單、點餐、查看購物車和訂單歷史等服務
+                        </div>
+                    </div>
+                `;
+                const statsDiv = document.getElementById('tokenStats');
+                statsDiv.textContent = '準備就緒';
+                clearImagePreview();
+                document.getElementById('messageInput').focus();
+            }
+        }
+
+        // ==================== 文件上傳和發票辨識功能 ====================
+
+        // 處理文件選擇
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // 檢查文件類型
+            const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
+            if (!validTypes.includes(file.type)) {
+                alert('請上傳圖片檔案（JPG, PNG, WebP）或 PDF 檔案');
+                return;
+            }
+
+            // 檢查文件大小（最大 10MB）
+            const maxSize = 10 * 1024 * 1024; // 10MB
+            if (file.size > maxSize) {
+                alert('檔案大小不能超過 10MB');
+                return;
+            }
+
+            selectedFile = file;
+
+            // 顯示預覽
+            const previewContainer = document.getElementById('imagePreviewContainer');
+            const previewImage = document.getElementById('previewImage');
+            const previewInfo = document.getElementById('previewInfo');
+
+            // 如果是圖片，顯示預覽
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImage.src = e.target.result;
+                    previewImage.style.display = 'block';
+                    previewInfo.textContent = `檔案: ${file.name} (${formatFileSize(file.size)})`;
+                    previewContainer.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else if (file.type === 'application/pdf') {
+                // PDF 不顯示預覽圖，只顯示檔案資訊
+                previewImage.style.display = 'none';
+                previewInfo.textContent = `📄 PDF 檔案: ${file.name} (${formatFileSize(file.size)})`;
+                previewContainer.style.display = 'block';
+            }
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        // 清除圖片預覽
+        function clearImagePreview() {
+            selectedFile = null;
+            const previewContainer = document.getElementById('imagePreviewContainer');
+            const previewImage = document.getElementById('previewImage');
+            previewContainer.style.display = 'none';
+            previewImage.src = '';
+            document.getElementById('fileInput').value = '';
+        }
+
+        // 發票辨識
+        async function recognizeInvoice() {
+            if (!selectedFile) {
+                alert('請先選擇一個檔案');
+                return;
+            }
+
+            const recognizeBtn = document.getElementById('recognizeBtn');
+            recognizeBtn.disabled = true;
+            recognizeBtn.textContent = '辨識中...';
+
+            try {
+                // 創建 FormData
+                const formData = new FormData();
+                formData.append('file', selectedFile);
+
+                // 顯示用戶訊息
+                addMessage('user', `📎 上傳發票: ${selectedFile.name}`);
+
+                // 顯示載入動畫
+                showLoading();
+
+                // 調用 API
+                const response = await fetch('/api/recognize-invoice', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                // 移除載入動畫
+                removeLoading();
+
+                if (response.ok && data.status === 'success') {
+                    // 顯示辨識結果
+                    const resultText = formatInvoiceResult(data.data);
+                    addMessage('assistant', resultText);
+
+                    // 清除預覽
+                    clearImagePreview();
+                } else {
+                    addMessage('assistant', `❌ 發票辨識失敗: ${data.error || '未知錯誤'}`);
+                }
+            } catch (error) {
+                removeLoading();
+                addMessage('assistant', `❌ 連接錯誤: ${error.message}`);
+            } finally {
+                recognizeBtn.disabled = false;
+                recognizeBtn.textContent = '🔍 辨識發票';
+            }
+        }
+
+        // 格式化發票辨識結果
+        function formatInvoiceResult(data) {
+            let result = '📄 發票辨識結果：\n\n';
+
+            // 基本資訊
+            if (data['發票名稱']) result += `發票名稱: ${data['發票名稱']}\n`;
+            if (data['發票類型']) result += `發票類型: ${data['發票類型']}\n`;
+            if (data['發票號碼']) result += `發票號碼: ${data['發票號碼']}\n`;
+            if (data['日期']) result += `日期: ${data['日期']}\n`;
+
+            result += '\n';
+
+            // 賣方資訊
+            if (data['賣方名稱']) result += `賣方名稱: ${data['賣方名稱']}\n`;
+            if (data['賣方統編']) result += `賣方統編: ${data['賣方統編']}\n`;
+
+            // 買方資訊
+            if (data['買方名稱']) result += `買方名稱: ${data['買方名稱']}\n`;
+            if (data['買方統編']) result += `買方統編: ${data['買方統編']}\n`;
+
+            result += '\n';
+
+            // 金額資訊 - 使用正確的欄位名稱
+            if (data['銷售額合計'] !== undefined && data['銷售額合計'] !== '') {
+                result += `銷售額合計: ${data['銷售額合計']}\n`;
+            }
+            if (data['稅率']) result += `稅率: ${data['稅率']}\n`;
+            if (data['稅額'] !== undefined && data['稅額'] !== '') {
+                result += `稅額: ${data['稅額']}\n`;
+            }
+            if (data['總計'] !== undefined && data['總計'] !== '') {
+                result += `總計: ${data['總計']}\n`;
+            }
+            if (data['幣別']) result += `幣別: ${data['幣別']}\n`;
+
+            // 品項
+            if (data['品項'] && Array.isArray(data['品項']) && data['品項'].length > 0) {
+                result += '\n品項明細:\n';
+                data['品項'].forEach((item, index) => {
+                    result += `${index + 1}. ${item['名稱'] || 'N/A'}`;
+                    if (item['數量']) result += ` x ${item['數量']}`;
+                    if (item['單價']) {
+                        result += ` @ ${item['單價']}`;
+                    }
+                    result += '\n';
+                });
+            }
+
+            return result;
+        }
+    </script>
+</body>
+</html>
